@@ -26,7 +26,7 @@ export const PAGE_COLUMNS: [string, (p: PageRecord) => unknown][] = [
   ['h1', (p) => p.headings.find((h) => h.level === 1)?.text ?? ''], ['h1_count', (p) => p.headings.filter((h) => h.level === 1).length],
   ['canonical', (p) => p.canonicals[0] ?? ''], ['meta_robots', (p) => p.metaRobots], ['x_robots_tag', (p) => p.xRobotsTag],
   ['lang', (p) => p.lang], ['word_count', (p) => p.wordCount], ['inlinks', (p) => p.inlinks], ['outlinks_internal', (p) => p.outlinksInternal],
-  ['outlinks_external', (p) => p.outlinksExternal], ['in_sitemap', (p) => p.inSitemap], ['content_hash', (p) => p.contentHash],
+  ['outlinks_external', (p) => p.outlinksExternal], ['render_resources', (p) => p.renderResources?.count ?? ''], ['in_sitemap', (p) => p.inSitemap], ['content_hash', (p) => p.contentHash],
   ['structured_data_types', (p) => p.structuredData.flatMap((s) => s.types).join(' | ')], ['blocked_by_robots', (p) => p.blockedByRobots],
   ['error', (p) => (p.fetchError ? `${p.fetchError.code}: ${p.fetchError.message}` : '')],
 ];

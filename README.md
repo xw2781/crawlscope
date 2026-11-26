@@ -49,7 +49,7 @@ Once published, `npx crawlscope ...` and `npm i -g crawlscope` will work as show
 ## Features
 
 * Crawler: same-site BFS with include/exclude regexes, depth and page limits, subdomains, sitemap discovery (robots, `sitemap.xml`, sitemap index, gzip), resume and incremental re-crawl using ETag / Last-Modified, graceful Ctrl+C with partial results.
-* **103 checks** with ids, severities and how-to-fix text: responses and redirect chains/loops, broken internal and external links, titles, descriptions, headings, images, canonicals (HTML and HTTP `Link` header), hreflang, duplicate and near-duplicate content, thin content, URL hygiene, noindex / `X-Robots-Tag`, meta refresh, trailing-slash and `index.html` duplicates, sitemap problems, orphans, depth, HTTPS/HSTS, mixed content, server version disclosure in response headers, third-party scripts (SRI, CSP, `http://` scripts), soft-404 probe, Open Graph/Twitter, and structured data validation (JSON-LD, microdata, RDFa).
+* **106 checks** with ids, severities and how-to-fix text: responses and redirect chains/loops, broken internal and external links, titles, descriptions, headings, images, canonicals (HTML and HTTP `Link` header), hreflang, duplicate and near-duplicate content, thin content, URL hygiene, noindex / `X-Robots-Tag`, meta refresh, trailing-slash and `index.html` duplicates, sitemap problems, orphans, depth, HTTPS/HSTS, mixed content, server version disclosure in response headers, Googlebot render-resource budget, third-party scripts (SRI, CSP, `http://` scripts), soft-404 probe, Open Graph/Twitter, and structured data validation (JSON-LD, microdata, RDFa).
 * Robust parsing: non-UTF-8 charsets (header, BOM, `<meta charset>`), `<base href>`, binary or oversized bodies, very long URLs, iframe and `srcset` URLs recorded but never crawled.
 * Outputs: `crawl.json` (versioned schema), three CSV files, `report.html`.
 * Local web UI (`crawlscope ui`, 127.0.0.1 only) with live progress, history and side-by-side comparison.
@@ -173,6 +173,20 @@ This is a visibility aid, not a malware scanner: it shows what your pages load, 
 
 Exposed versions let attackers match your stack against known CVEs (for example recent nginx HTTP/2 issues) without probing. crawlscope does not check whether a version is vulnerable. To hide versions: nginx `server_tokens off;`, Apache `ServerTokens Prod` + `ServerSignature Off`, PHP `expose_php = Off`, ASP.NET `<httpRuntime enableVersionHeader="false" />`. Keep the software patched either way.
 
+## Googlebot render-resource budget
+
+Independent tests published in November 2026 ([fullstackoptimization.com](https://www.fullstackoptimization.com/a/googlebot-249-file-rendering-limit)) found that Google's renderer requests at most **249 subresources per page render** (stylesheets, scripts, images, fonts, iframes, API calls; the HTML itself is not counted). Resources discovered after that are never requested, and Search Console still shows the page as fine. This is an empirical finding, not documented by Google.
+
+crawlscope counts the distinct subresource URLs it can see in each page's HTML, in document order: `<link rel=stylesheet|preload|modulepreload|icon>`, `<script src>`, `<img src>` (or the first `srcset` candidate when there is no `src`; other srcset candidates are reported but not counted), `<source src>`, `<video src/poster>`, `<audio>`, `<iframe>`, `<embed>`, `<track>`, and `url()` / `@import` in `<style>` and `style=""`. The count is in `pages.csv` (`render_resources`), `crawl.json` (`pages[].renderResources`) and the report's pages table and page drawer. It is a **lower bound**: requests made by JavaScript (chunks, API calls) and assets referenced from external CSS add to it.
+
+| Check | Severity | What it looks for |
+|---|---|---|
+| `render-resources-near-limit` | warning | 200–249 distinct subresources in the HTML |
+| `render-resources-over-limit` | error | more than 249 |
+| `render-script-beyond-limit` | error | a `<script src>` first discovered after resource #249, so it likely never loads for Google |
+
+Fixes: fewer distinct URLs (bundle, sprites, inline small images/SVGs), critical scripts early or `<link rel="modulepreload">` in the `<head>`, batch API calls, and server-render the main content. `loading="lazy"` does not reduce Google's count.
+
 ## GEO / AEO checks
 
 | Check | What it looks for |
@@ -221,7 +235,7 @@ and can be overridden through the library API (`resolveOptions`).
 | File | Contents |
 |---|---|
 | `crawl.json` | everything: options, pages, links, issues, check metadata, robots, sitemaps, AI-readiness, site probes. Schema: [docs/schema.md](docs/schema.md) (types in `src/types.ts`) |
-| `pages.csv`, `issues.csv`, `links.csv` | spreadsheet-friendly exports (formula-injection safe) |
+| `pages.csv`, `issues.csv`, `links.csv` | spreadsheet-friendly exports (formula-injection safe); `pages.csv` includes `render_resources` |
 | `report.html` | self-contained report |
 | `state.jsonl` | incremental state for `--resume` |
 

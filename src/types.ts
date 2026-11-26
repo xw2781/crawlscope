@@ -191,6 +191,8 @@ export interface PageRecord {
   scripts?: PageScript[];
   /** Content-Security-Policy state (absent for non-HTML pages and older crawls) */
   csp?: PageCsp;
+  /** statically discoverable subresources, for Googlebot's render-resource budget (absent for non-HTML pages and older crawls) */
+  renderResources?: PageRenderResources;
 
   /** AI-readiness related page signals (heuristics, see docs) */
   ai: PageAiSignals;
@@ -206,6 +208,20 @@ export interface PageScript {
   sri: boolean;
   /** value of the crossorigin attribute ('' when present without value), null when absent */
   crossorigin: string | null;
+}
+
+export interface PageRenderResources {
+  /**
+   * distinct http(s) subresource URLs found in the HTML (stylesheets, preloads, icons, scripts, images, media, iframes,
+   * inline-style url()). A lower bound: JS-initiated requests are not visible statically.
+   */
+  count: number;
+  /** total srcset candidates seen on <img>/<source> (not counted: the browser fetches one image per element) */
+  srcsetCandidates: number;
+  /** number of script URLs whose first appearance is past the render limit (position > 249) */
+  lateScripts: number;
+  /** first few of those, with their 1-based position in document order */
+  lateScriptUrls: { url: string; position: number }[];
 }
 
 export interface PageCsp {

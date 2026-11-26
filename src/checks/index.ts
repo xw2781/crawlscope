@@ -9,6 +9,7 @@ import { aiChecks } from './ai.js';
 import { edgeChecks } from './edge.js';
 import { thirdPartyChecks } from './thirdparty.js';
 import { disclosureChecks } from './disclosure.js';
+import { renderingChecks } from './rendering.js';
 
 export const ALL_CHECKS: CheckDef[] = [
   ...responseChecks,
@@ -21,6 +22,7 @@ export const ALL_CHECKS: CheckDef[] = [
   ...edgeChecks,
   ...thirdPartyChecks,
   ...disclosureChecks,
+  ...renderingChecks,
 ];
 
 export function checkMeta(): CheckMeta[] {

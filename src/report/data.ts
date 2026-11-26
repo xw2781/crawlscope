@@ -19,7 +19,7 @@ export interface ReportData {
   pages: {
     n: number;
     status: number[]; depth: number[]; flags: number[]; rt: number[]; size: number[]; inl: number[]; outi: number[]; oute: number[];
-    words: number[]; title: number[]; ct: number[]; h1: number[]; sd: number[]; why: number[]; issues: number[]; sev: number[];
+    words: number[]; res: number[]; title: number[]; ct: number[]; h1: number[]; sd: number[]; why: number[]; issues: number[]; sev: number[];
   };
   detail: string[];
   issues: { c: number[]; u: number[]; m: string[] };
@@ -100,7 +100,7 @@ export function buildReportData(r: CrawlResult): ReportData {
   const n = r.pages.length;
   const cols = {
     n, status: [] as number[], depth: [] as number[], flags: [] as number[], rt: [] as number[], size: [] as number[], inl: [] as number[], outi: [] as number[],
-    oute: [] as number[], words: [] as number[], title: [] as number[], ct: [] as number[], h1: [] as number[], sd: [] as number[], why: [] as number[],
+    oute: [] as number[], words: [] as number[], res: [] as number[], title: [] as number[], ct: [] as number[], h1: [] as number[], sd: [] as number[], why: [] as number[],
     issues: new Array<number>(n).fill(0), sev: new Array<number>(n).fill(0),
   };
   const sdTypeCount = new Map<string, { pages: Set<number>; items: number }>();
@@ -121,6 +121,7 @@ export function buildReportData(r: CrawlResult): ReportData {
     cols.outi.push(p.outlinksInternal);
     cols.oute.push(p.outlinksExternal);
     cols.words.push(p.isHtml ? p.wordCount : -1);
+    cols.res.push(p.renderResources?.count ?? -1);
     cols.title.push(str.add(p.title));
     cols.ct.push(str.add(p.contentType?.split(';')[0].trim().toLowerCase()));
     cols.h1.push(str.add(p.headings.find((h) => h.level === 1)?.text));

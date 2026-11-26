@@ -36,6 +36,9 @@
       return LI;
     }
     function titleOf(i) { return P.title[i] < 0 ? '' : strs[P.title[i]]; }
+    // distinct subresources in the HTML (-1 = not HTML / older crawl); Googlebot renders ~249 (empirical)
+    function resOf(i) { return P.res ? P.res[i] : -1; }
+    function resWarn(i) { var r = resOf(i); return r > 249 ? 'err' : r >= 200 ? 'warn' : ''; }
 
     // ---------- layout ----------
     var tabsMode = opts.layout === 'tabs';
@@ -252,7 +255,7 @@
       var COLS = [
         { k: 'url', label: 'URL', w: 'minmax(300px,2.4fr)' }, { k: 'status', label: 'Status', w: '74px' }, { k: 'idx', label: 'Index', w: '66px' },
         { k: 'title', label: 'Title', w: 'minmax(180px,1.5fr)' }, { k: 'depth', label: 'Depth', w: '62px', num: 1 }, { k: 'rt', label: 'Time', w: '78px', num: 1 },
-        { k: 'size', label: 'Size', w: '78px', num: 1 }, { k: 'inl', label: 'In', w: '58px', num: 1 }, { k: 'words', label: 'Words', w: '68px', num: 1 }, { k: 'iss', label: 'Issues', w: '66px', num: 1 }
+        { k: 'size', label: 'Size', w: '78px', num: 1 }, { k: 'inl', label: 'In', w: '58px', num: 1 }, { k: 'words', label: 'Words', w: '68px', num: 1 }, { k: 'res', label: 'Res', w: '62px', num: 1, title: 'Distinct subresources in the HTML (Googlebot render budget ~249)' }, { k: 'iss', label: 'Issues', w: '66px', num: 1 }
       ];
       var tpl = COLS.map(function (c) { return c.w; }).join(' ');
       var countEl = h('span', { class: 'note' });
@@ -271,18 +274,19 @@
       el.appendChild(h('div', { class: 'no-print', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px' },
         h('div', { class: 'search' }, CS.icon('search', 15), qIn), selStatus, selIdx, selIss, sdSel, setChip, h('span', { style: 'flex:1' }), countEl, exportBtn));
       var head = h('div', { class: 'vt-head', style: 'display:grid;grid-template-columns:' + tpl }, COLS.map(function (c, ci) {
-        return h('button', { class: 'vt-th' + (c.num ? ' r' : ''), 'data-ci': ci, onclick: function () { if (st.sort === ci) st.dir = -st.dir; else { st.sort = ci; st.dir = c.num ? -1 : 1; } refresh(); } }, c.label, h('i', null));
+        return h('button', { class: 'vt-th' + (c.num ? ' r' : ''), 'data-ci': ci, title: c.title || null, onclick: function () { if (st.sort === ci) st.dir = -st.dir; else { st.sort = ci; st.dir = c.num ? -1 : 1; } refresh(); } }, c.label, h('i', null));
       }));
       var spacer = h('div', { class: 'vt-spacer' }), layer = h('div', { class: 'vt-layer' });
       var body = h('div', { class: 'vt-body' }, spacer, layer);
       var scroller = h('div', { class: 'vt', tabindex: 0 }, head, body);
       el.appendChild(h('div', { class: 'card', style: 'padding:0;overflow:hidden' }, scroller));
-      var style = h('style', null, '.vt{height:calc(100vh - 210px);min-height:380px;overflow:auto;position:relative}.vt-head{position:sticky;top:0;z-index:3;background:var(--surface-2);border-bottom:1px solid var(--line-2);min-width:1060px}' +
+      var style = h('style', null, '.vt{height:calc(100vh - 210px);min-height:380px;overflow:auto;position:relative}.vt-head{position:sticky;top:0;z-index:3;background:var(--surface-2);border-bottom:1px solid var(--line-2);min-width:1120px}' +
         '.vt-th{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 10px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap}.vt-th:hover{color:var(--ink)}.vt-th.r{justify-content:flex-end}' +
         '.vt-th.s{color:var(--accent)}.vt-th.s i::after{content:"▲";font-size:8px}.vt-th.s.d i::after{content:"▼"}' +
-        '.vt-body{position:relative;min-width:1060px}.vt-layer{position:absolute;left:0;right:0;top:0}' +
+        '.vt-body{position:relative;min-width:1120px}.vt-layer{position:absolute;left:0;right:0;top:0}' +
         '.vt-row{display:grid;grid-template-columns:' + tpl + ';height:' + ROW + 'px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}' +
         '.vt-row:hover{background:var(--surface-2)}.vt-row>*{padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vt-row .r{text-align:right;font-variant-numeric:tabular-nums}' +
+        '.res-err{color:var(--err);font-weight:600}.res-warn{color:var(--warn);font-weight:600}' +
         '.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}');
       el.appendChild(style);
       var view = new Int32Array(0);
@@ -341,14 +345,14 @@
           h('div', null, h('i', { class: 'dot', style: 'background:' + (f & F.INDEXABLE ? 'var(--s2)' : 'var(--sx)') }), f & F.INDEXABLE ? 'Yes' : 'No'),
           h('div', { title: titleOf(i), class: titleOf(i) ? '' : 'muted' }, titleOf(i) || '—'),
           h('div', { class: 'r' }, P.depth[i] < 0 ? '–' : P.depth[i]), h('div', { class: 'r' }, CS.ms(P.rt[i])), h('div', { class: 'r' }, CS.bytes(P.size[i])),
-          h('div', { class: 'r' }, n(P.inl[i])), h('div', { class: 'r' }, P.words[i] < 0 ? '–' : n(P.words[i])),
+          h('div', { class: 'r' }, n(P.inl[i])), h('div', { class: 'r' }, P.words[i] < 0 ? '–' : n(P.words[i])), h('div', { class: 'r' + (resWarn(i) ? ' res-' + resWarn(i) : '') }, resOf(i) < 0 ? '–' : n(resOf(i))),
           h('div', { class: 'r' }, P.issues[i] ? h('span', { class: 'sev ' + (P.sev[i] === 3 ? 'error' : P.sev[i] === 2 ? 'warning' : 'notice') }, P.issues[i]) : h('span', { class: 'muted' }, '0')));
         return el2;
       }
       function exportCsv() {
         var esc = function (v) { v = v === null || v === undefined ? '' : String(v); if (/^[=+@\t\r-]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-        var lines = ['url,status,indexable,depth,title,response_ms,size_bytes,inlinks,words,issues'];
-        for (var r = 0; r < view.length; r++) { var i = view[r]; lines.push([urls[i], P.status[i], P.flags[i] & 1 ? 'true' : 'false', P.depth[i] < 0 ? '' : P.depth[i], titleOf(i), P.rt[i] < 0 ? '' : P.rt[i], P.size[i] < 0 ? '' : P.size[i], P.inl[i], P.words[i] < 0 ? '' : P.words[i], P.issues[i]].map(esc).join(',')); }
+        var lines = ['url,status,indexable,depth,title,response_ms,size_bytes,inlinks,words,render_resources,issues'];
+        for (var r = 0; r < view.length; r++) { var i = view[r]; lines.push([urls[i], P.status[i], P.flags[i] & 1 ? 'true' : 'false', P.depth[i] < 0 ? '' : P.depth[i], titleOf(i), P.rt[i] < 0 ? '' : P.rt[i], P.size[i] < 0 ? '' : P.size[i], P.inl[i], P.words[i] < 0 ? '' : P.words[i], resOf(i) < 0 ? '' : resOf(i), P.issues[i]].map(esc).join(',')); }
         CS.download('pages-filtered.csv', lines.join('\r\n') + '\r\n', 'text/csv');
       }
       refresh();
@@ -528,7 +532,7 @@
         ['Title', titleOf(i) || h('span', { class: 'muted' }, 'missing')], ['Meta description', det.desc || h('span', { class: 'muted' }, 'missing')],
         ['H1', P.h1[i] >= 0 ? strs[P.h1[i]] : h('span', { class: 'muted' }, 'missing')], ['Canonical', det.canonicals ? det.canonicals.join(', ') : ''], ['Meta robots', det.metaRobots], ['Language', det.lang],
         ['Depth', P.depth[i] < 0 ? 'unreachable by links' : P.depth[i]], ['Response time', CS.ms(P.rt[i])], ['Size', CS.bytes(P.size[i])], ['Content type', P.ct[i] >= 0 ? strs[P.ct[i]] : ''],
-        ['Words', P.words[i] >= 0 ? n(P.words[i]) : ''], ['Text / HTML', stats[1] !== null && stats[1] !== undefined ? stats[1] + '%' : ''], ['In sitemap', f & F.SITEMAP ? 'Yes' : 'No'], ['Error', det.error]]));
+        ['Words', P.words[i] >= 0 ? n(P.words[i]) : ''], ['Subresources', resOf(i) >= 0 ? n(resOf(i)) + ' (Googlebot renders ~249; static lower bound)' : ''], ['Text / HTML', stats[1] !== null && stats[1] !== undefined ? stats[1] + '%' : ''], ['In sitemap', f & F.SITEMAP ? 'Yes' : 'No'], ['Error', det.error]]));
       var is = pageIssues(i);
       sect('Issues', is.length, is.length > 0, is.length ? h('div', null, is.map(issueRow)) : h('p', { class: 'note', style: 'margin:0' }, 'No issues found on this page.'));
       // redirect chain

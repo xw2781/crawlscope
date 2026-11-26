@@ -19,6 +19,7 @@ Only crawl sites the user owns or is allowed to crawl. Never disable robots.txt 
 6. GEO/AEO questions: `check_ai_readiness {url}` (llms.txt, AI-bot access, structured data); `check_robots_url {url, user_agent: "GPTBot"}`.
 7. Supply-chain questions ("which third-party scripts do we load?"): `get_crawl_summary` returns `thirdPartyScripts` (hosts, pages, SRI coverage); `list_issues {check_id: "third-party-script-no-sri"}` (also `insecure-script`, `csp-missing`, `csp-report-only`). SRI cannot be used for dynamic snippets such as Optimizely or GTM; recommend CSP instead.
 8. `server-version-disclosure` means a Server / X-Powered-By / X-AspNet(Mvc)-Version header exposes a software version. Advise hiding it (nginx `server_tokens off`), but do not claim the version is vulnerable; crawlscope does not check that.
+9. `render-resources-*` / `render-script-beyond-limit`: the page's HTML references close to or more than ~249 subresources, the empirical (not Google-documented) Googlebot render limit. The count is a lower bound; say so, and suggest bundling, moving critical scripts early / modulepreload, and server-rendering content.
 
 Keep outputs small: use `limit`, filters, and summarise for the user instead of pasting raw JSON.
 

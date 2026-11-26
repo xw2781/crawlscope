@@ -60,6 +60,18 @@ Added in 0.2 as optional fields (absent in older crawls; checks skip them, no sc
 `server-version-disclosure` (category `security`, severity `warning`) uses `PageRecord.headers`; `x-aspnet-version` and `x-aspnetmvc-version` are now kept alongside `server` and `x-powered-by`.
 One issue per host: `details` = `{ host, headers: { <header>: [values] }, versions: [tokens], pages, examplePages }`.
 
+## Render-resource budget
+
+Added as an optional field (absent for non-HTML pages and older crawls; no schema bump).
+
+* `PageRecord.renderResources`: `{ count, srcsetCandidates, lateScripts, lateScriptUrls: [{ url, position }] }`.
+  `count` = distinct http(s) subresource URLs in the HTML (fragment stripped; `data:`/`blob:` ignored), in document order;
+  a lower bound, since JS-initiated requests are invisible statically. `lateScripts` counts script URLs (`<script src>`, `modulepreload`,
+  `preload as=script`) first seen at position > 249; `lateScriptUrls` keeps the first 20 with their 1-based position.
+* `pages.csv` column `render_resources`; report data column `pages.res` (`-1` = unknown).
+* Checks (category `indexability`): `render-resources-near-limit` (warning, 200–249), `render-resources-over-limit` (error, > 249),
+  `render-script-beyond-limit` (error). The 249 limit is empirical (independent tests, November 2026), not documented by Google.
+
 ## Companion files in a crawl directory
 
 | File | Purpose |

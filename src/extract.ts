@@ -1,9 +1,10 @@
 import * as cheerio from 'cheerio';
-import type { HeadingInfo, HreflangEntry, ImageInfo, PageAiSignals, PageScript, StructuredDataItem } from './types.js';
+import type { HeadingInfo, HreflangEntry, ImageInfo, PageAiSignals, PageRenderResources, PageScript, StructuredDataItem } from './types.js';
 import { normalizeUrl, registrableDomain } from './util/url.js';
 import { sha256Short, simhash } from './util/hash.js';
 import { extractStructuredData } from './structured-data.js';
 import { parseMetaRefresh } from './util/headers.js';
+import { countRenderResources } from './render-resources.js';
 
 export interface RawLink {
   to: string;
@@ -43,6 +44,7 @@ export interface HtmlExtract {
   scripts: PageScript[];
   /** <meta http-equiv="Content-Security-Policy"> with content present */
   cspMeta: boolean;
+  renderResources: PageRenderResources;
   ai: PageAiSignals;
 }
 
@@ -203,6 +205,7 @@ export function extractHtml(html: string, pageUrl: string, xRobotsTag: string | 
       if (u && /^https?:/.test(u)) srcset.add(u);
     }
   });
+  const renderResources = countRenderResources($, base);
   const resources = { iframes: [...iframes].slice(0, 50), srcset: [...srcset].slice(0, 100) };
 
   // ---- visible text ----
@@ -288,6 +291,7 @@ export function extractHtml(html: string, pageUrl: string, xRobotsTag: string | 
     resources,
     scripts,
     cspMeta,
+    renderResources,
     ai: {
       hasMain,
       hasArticle,
