@@ -27,7 +27,8 @@
     "lint": "tsc --noEmit",
     "dev": "tsx src/cli.ts",
     "smoke:public": "bash scripts/smoke-public.sh",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "prepare": "npm run build"
   },
   "keywords": [
     "seo",
