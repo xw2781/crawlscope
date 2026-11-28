@@ -17,7 +17,7 @@ report) and also speaks MCP so coding agents can crawl, read and diff sites dire
 ## 30-second quickstart
 
 ```bash
-npx crawlscope crawl https://example.com --max-pages 200     # needs Node 20+; the package is not on npm yet, see "Install"
+npx -y github:xw2781/crawlscope crawl https://example.com --max-pages 200   # needs Node 20+ and git; not on npm yet, see "Install"
 open crawlscope-data/*/report.html                           # or: crawlscope ui
 ```
 
@@ -25,7 +25,15 @@ You get a console summary, `report.html`, `crawl.json`, `pages.csv`, `issues.csv
 
 ## Install
 
-The package has not been published to npm yet. Until then, from a clone:
+The package has not been published to npm yet. You can run it straight from GitHub
+(npm clones the repo and builds it via the `prepare` script; first run takes ~10 s):
+
+```bash
+npx -y github:xw2781/crawlscope --help
+```
+
+(`npm i -g github:...` currently fails at the build step when npm prepares
+git deps for a global install; use `npx` or a clone.) For a global `crawlscope` command, from a clone:
 
 ```bash
 git clone https://github.com/xw2781/crawlscope && cd crawlscope
@@ -145,7 +153,7 @@ Exit codes: `0` ok, `1` `--fail-on` threshold reached, `2` invalid usage, `130` 
 ## MCP setup (for AI agents)
 
 ```bash
-claude mcp add crawlscope -- npx -y crawlscope mcp      # Claude Code (once published; see docs/mcp.md for local installs)
+claude mcp add crawlscope -- npx -y github:xw2781/crawlscope mcp      # Claude Code (see docs/mcp.md for local installs)
 ```
 
 Tools: `crawl_site`, `get_crawl_summary`, `list_crawls`, `list_issues`, `get_page`, `find_pages`, `audit_url`, `check_ai_readiness`,
