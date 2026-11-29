@@ -10,6 +10,7 @@ import { edgeChecks } from './edge.js';
 import { thirdPartyChecks } from './thirdparty.js';
 import { disclosureChecks } from './disclosure.js';
 import { renderingChecks } from './rendering.js';
+import { webrtcChecks } from './webrtc.js';
 
 export const ALL_CHECKS: CheckDef[] = [
   ...responseChecks,
@@ -23,6 +24,7 @@ export const ALL_CHECKS: CheckDef[] = [
   ...thirdPartyChecks,
   ...disclosureChecks,
   ...renderingChecks,
+  ...webrtcChecks,
 ];
 
 export function checkMeta(): CheckMeta[] {

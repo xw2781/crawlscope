@@ -20,6 +20,7 @@ Only crawl sites the user owns or is allowed to crawl. Never disable robots.txt 
 7. Supply-chain questions ("which third-party scripts do we load?"): `get_crawl_summary` returns `thirdPartyScripts` (hosts, pages, SRI coverage); `list_issues {check_id: "third-party-script-no-sri"}` (also `insecure-script`, `csp-missing`, `csp-report-only`). SRI cannot be used for dynamic snippets such as Optimizely or GTM; recommend CSP instead.
 8. `server-version-disclosure` means a Server / X-Powered-By / X-AspNet(Mvc)-Version header exposes a software version. Advise hiding it (nginx `server_tokens off`), but do not claim the version is vulnerable; crawlscope does not check that.
 9. `render-resources-*` / `render-script-beyond-limit`: the page's HTML references close to or more than ~249 subresources, the empirical (not Google-documented) Googlebot render limit. The count is a lower bound; say so, and suggest bundling, moving critical scripts early / modulepreload, and server-rendering content.
+10. `webrtc-exfil-suspected`: an inline script uses WebRTC together with card/password fields or unknown STUN/TURN hosts, a pattern used by card skimmers (Nov 2026). It is a passive heuristic (inline scripts only, no extra requests), not proof: tell the user to review who added the script, and treat it as a possible compromise if it is not theirs. Plain WebRTC widgets are not flagged.
 
 Keep outputs small: use `limit`, filters, and summarise for the user instead of pasting raw JSON.
 

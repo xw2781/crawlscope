@@ -193,6 +193,8 @@ export interface PageRecord {
   csp?: PageCsp;
   /** statically discoverable subresources, for Googlebot's render-resource budget (absent for non-HTML pages and older crawls) */
   renderResources?: PageRenderResources;
+  /** inline scripts that use WebRTC (RTCPeerConnection / createDataChannel); absent when none, for non-HTML pages and older crawls */
+  webrtc?: WebRtcScriptSignal[];
 
   /** AI-readiness related page signals (heuristics, see docs) */
   ai: PageAiSignals;
@@ -222,6 +224,21 @@ export interface PageRenderResources {
   lateScripts: number;
   /** first few of those, with their 1-based position in document order */
   lateScriptUrls: { url: string; position: number }[];
+}
+
+export interface WebRtcScriptSignal {
+  /** 1-based index among the page's inline JavaScript <script> elements */
+  script: number;
+  /** the script calls createDataChannel() */
+  dataChannel: boolean;
+  /** payment-card / password field references found in the script text (labels, e.g. "cc-*", "cvv/cvc") */
+  cardFields: string[];
+  /** hosts of hardcoded stun:/turn: URLs */
+  iceHosts: string[];
+  /** iceHosts that are neither well-known public STUN/TURN providers nor part of the crawled site (IP literals included) */
+  unknownIceHosts: string[];
+  /** WebRTC plus card-field references or unknown ICE hosts: what `webrtc-exfil-suspected` flags */
+  suspicious: boolean;
 }
 
 export interface PageCsp {

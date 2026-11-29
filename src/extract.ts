@@ -1,10 +1,11 @@
 import * as cheerio from 'cheerio';
-import type { HeadingInfo, HreflangEntry, ImageInfo, PageAiSignals, PageRenderResources, PageScript, StructuredDataItem } from './types.js';
+import type { HeadingInfo, HreflangEntry, ImageInfo, PageAiSignals, PageRenderResources, PageScript, StructuredDataItem, WebRtcScriptSignal } from './types.js';
 import { normalizeUrl, registrableDomain } from './util/url.js';
 import { sha256Short, simhash } from './util/hash.js';
 import { extractStructuredData } from './structured-data.js';
 import { parseMetaRefresh } from './util/headers.js';
 import { countRenderResources } from './render-resources.js';
+import { analyzeInlineWebRtc } from './webrtc.js';
 
 export interface RawLink {
   to: string;
@@ -45,6 +46,8 @@ export interface HtmlExtract {
   /** <meta http-equiv="Content-Security-Policy"> with content present */
   cspMeta: boolean;
   renderResources: PageRenderResources;
+  /** inline scripts using WebRTC; undefined when there are none */
+  webrtc: WebRtcScriptSignal[] | undefined;
   ai: PageAiSignals;
 }
 
@@ -206,6 +209,8 @@ export function extractHtml(html: string, pageUrl: string, xRobotsTag: string | 
     }
   });
   const renderResources = countRenderResources($, base);
+  const webrtcSignals = analyzeInlineWebRtc($, siteUrl);
+  const webrtc = webrtcSignals.length ? webrtcSignals : undefined;
   const resources = { iframes: [...iframes].slice(0, 50), srcset: [...srcset].slice(0, 100) };
 
   // ---- visible text ----
@@ -292,6 +297,7 @@ export function extractHtml(html: string, pageUrl: string, xRobotsTag: string | 
     scripts,
     cspMeta,
     renderResources,
+    webrtc,
     ai: {
       hasMain,
       hasArticle,

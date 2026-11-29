@@ -72,6 +72,17 @@ Added as an optional field (absent for non-HTML pages and older crawls; no schem
 * Checks (category `indexability`): `render-resources-near-limit` (warning, 200–249), `render-resources-over-limit` (error, > 249),
   `render-script-beyond-limit` (error). The 249 limit is empirical (independent tests, November 2026), not documented by Google.
 
+## WebRTC exfiltration heuristic
+
+Added as an optional field (absent when the page has no inline WebRTC script, for non-HTML pages and older crawls; no schema bump).
+
+* `PageRecord.webrtc[]`: one entry per inline JavaScript `<script>` (no `src`; JSON-LD, templates etc. skipped) that uses `RTCPeerConnection` or `createDataChannel`:
+  `{ script, dataChannel, cardFields, iceHosts, unknownIceHosts, suspicious }`. `script` is the 1-based index among inline JS scripts;
+  `cardFields` are labels (`cc-*`, `card number`, `cvv/cvc`, `security code`, `password input`); `unknownIceHosts` are `stun:`/`turn:` hosts that are not
+  well-known providers or on the site's registrable domain (IP literals included); `suspicious` = WebRTC plus card fields or unknown ICE hosts.
+  Only text already in the HTML is inspected; external script bodies are never fetched.
+* Check: `webrtc-exfil-suspected` (category `security`, severity `warning`), one issue per page with suspicious scripts; `details` = `{ scripts: [signal, …] }` (max 5).
+
 ## Companion files in a crawl directory
 
 | File | Purpose |
