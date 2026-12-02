@@ -23,7 +23,7 @@ Every consumer (reports, diff, MCP) must check `schemaVersion` first; breaking c
   "sitemaps": [ /* SitemapFile */ ], "sitemapUrls": [ /* SitemapUrl */ ],
   "aiReadiness": { /* AiReadiness: score, components, bots, llmsTxt, llmsFullTxt, stats */ },
   "externalLinks": [ /* ExternalLinkResult (only with --external-check) */ ],
-  "site": { /* SiteProbes: soft-404 probe, http->https, favicon, HSTS */ }
+  "site": { /* SiteProbes: soft-404 probe, http->https, favicon, HSTS, TLS key exchange */ }
 }
 ```
 
@@ -37,6 +37,8 @@ Every consumer (reports, diff, MCP) must check `schemaVersion` first; breaking c
 * **`depth`** is the shortest click distance from the start page over internal links (`null` = unreachable, e.g. sitemap-only).
 * **`indexable`** is true for a 200 HTML page without noindex whose canonical is absent or self-referencing.
 * **Issues** are `{ checkId, severity, category, url, message, details? }`; look up the check's wording in `checks[]`.
+  `severity` is `error` | `warning` | `notice` | `info`. `info` (added with `tls-pq-key-exchange`) is purely informational: weight 0 in the
+  health score, ignored by `--fail-on`, not counted in the report's per-page issue columns. `summary.bySeverity.info` is absent in older crawls.
   Link-level issues (e.g. `broken-internal-link`) are reported on the *source* page, with the target in `details`.
 * **AI readiness** mixes hard checks and heuristics; `aiReadiness.disclaimer` says so and consumers should repeat it.
 
@@ -82,6 +84,18 @@ Added as an optional field (absent when the page has no inline WebRTC script, fo
   well-known providers or on the site's registrable domain (IP literals included); `suspicious` = WebRTC plus card fields or unknown ICE hosts.
   Only text already in the HTML is inspected; external script bodies are never fetched.
 * Check: `webrtc-exfil-suspected` (category `security`, severity `warning`), one issue per page with suspicious scripts; `details` = `{ scripts: [signal, …] }` (max 5).
+
+## TLS post-quantum key exchange
+
+Added as an optional field (absent for `http://` starts, `--no-tls-probe` / `CRAWLSCOPE_NO_TLS_PROBE=1` and older crawls; no schema bump).
+
+* `site.tlsKeyExchange`: `{ host, port, offered, status, group, pq, protocol, error }` from one TLS handshake to the start host (after any
+  start-URL redirect) offering `X25519MLKEM768:X25519:P-256:P-384`, timeout 5 s. `status` is `ok` | `unsupported-runtime` (Node/OpenSSL cannot
+  offer ML-KEM; needs OpenSSL 3.5+) | `error` | `timeout`. `group` is the negotiated group as reported by OpenSSL (e.g. `X25519MLKEM768`,
+  `X25519`, `prime256v1`); `pq` is true for hybrid ML-KEM groups, null when unknown.
+* Check: `tls-pq-key-exchange` (category `security`, severity `info`), one issue on the start URL whenever the probe ran, including unknown
+  results; the message states the negotiated group; `details` = the probe record.
+* Library use: `crawl(options, { tlsProbe })` accepts an injected probe function `(host, port, timeoutMs) => Promise<TlsKeyExchangeProbe>`.
 
 ## Companion files in a crawl directory
 

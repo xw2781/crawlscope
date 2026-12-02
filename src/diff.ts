@@ -120,7 +120,7 @@ export function diffCrawls(A: CrawlResult, B: CrawlResult): CrawlDiff {
   const meta = new Map([...A.checks, ...B.checks].map((m) => [m.id, m]));
   const cnt = (r: CrawlResult) => { const m = new Map<string, number>(); for (const i of r.issues) m.set(i.checkId, (m.get(i.checkId) ?? 0) + 1); return m; };
   const ca = cnt(A), cb = cnt(B);
-  const order = { error: 0, warning: 1, notice: 2 };
+  const order = { error: 0, warning: 1, notice: 2, info: 3 };
   const byCheck: CheckDelta[] = [...new Set([...ca.keys(), ...cb.keys()])].map((id) => {
     const e = perCheck.get(id) ?? { added: 0, resolved: 0, persisting: 0 };
     const m = meta.get(id);

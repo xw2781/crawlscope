@@ -48,7 +48,7 @@ function makeProgress(enabled: boolean) {
   };
 }
 
-const SEV_RANK: Record<Severity, number> = { error: 3, warning: 2, notice: 1 };
+const SEV_RANK: Record<Severity, number> = { error: 3, warning: 2, notice: 1, info: 0 };
 
 const program = new Command();
 program.name('crawlscope').description('Free, local SEO crawler with GEO/AEO (AI-readiness) checks and an agent-friendly JSON interface.').version(VERSION);
@@ -79,6 +79,7 @@ program
   .option('--format <list>', 'outputs: html,json,csv', 'html,json,csv')
   .option('--resume', 'resume an interrupted crawl or re-crawl incrementally using stored ETag/Last-Modified')
   .option('--ai-bots-check', 'also verify that URLs listed in llms.txt resolve')
+  .option('--no-tls-probe', 'skip the single TLS handshake that reports the key-exchange group (post-quantum readiness)')
   .option('--fail-on <level>', 'exit with code 1 if issues of this severity or worse exist (error|warning)')
   .action(async (urlArg: string, o) => {
     if (o.robots === false && !o.iOwnThisSite) fail('--no-robots requires --i-own-this-site (only ignore robots.txt on sites you own or have permission to crawl).');
@@ -94,7 +95,7 @@ program
       url, maxPages: o.maxPages ?? null, maxDepth: o.maxDepth ?? null, concurrency: Math.max(1, o.concurrency), delayMs: o.delay,
       include: o.include ?? [], exclude: o.exclude ?? [], respectRobots: o.robots !== false, respectNofollow: !!o.respectNofollow,
       maxUrlsPerPattern: o.maxUrlsPerPattern, subdomains: !!o.subdomains, externalCheck: !!o.externalCheck, timeoutMs: o.timeout, sitemapUrls: o.sitemap ?? [],
-      aiBotsCheck: !!o.aiBotsCheck, resume: !!o.resume, outDir,
+      aiBotsCheck: !!o.aiBotsCheck, ...(o.tlsProbe === false ? { tlsProbe: false } : {}), resume: !!o.resume, outDir,
       ...(o.userAgent ? { userAgent: o.userAgent } : {}),
       thresholds: { ...(o.slowMs !== undefined ? { slowMs: o.slowMs } : {}), ...(o.verySlowMs !== undefined ? { verySlowMs: o.verySlowMs } : {}) } as CrawlOptions['thresholds'],
     });

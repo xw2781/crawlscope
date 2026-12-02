@@ -17,3 +17,4 @@ export { VERSION, DEFAULT_UA } from './fetcher.js';
 export { diffCrawls, diffDirs, formatDiff, type CrawlDiff } from './diff.js';
 export { renderReportHtml, renderDiffHtml } from './report/html.js';
 export { buildReportData, type ReportData } from './report/data.js';
+export { probeTlsKeyExchange, runTlsKeyExchangeProbe, isPqGroup, TLS_PROBE_GROUPS, type TlsProbeFn } from './tls-probe.js';

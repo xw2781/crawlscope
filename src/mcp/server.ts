@@ -15,7 +15,7 @@ import { CrawlStore, ToolError, defaultDataDir } from './store.js';
 
 /** Hard ceiling for any single tool response (characters of JSON). */
 const MAX_CHARS = 24_000;
-const SEV_ORDER: Record<Severity, number> = { error: 0, warning: 1, notice: 2 };
+const SEV_ORDER: Record<Severity, number> = { error: 0, warning: 1, notice: 2, info: 3 };
 
 type Extra = { signal: AbortSignal; _meta?: { progressToken?: string | number }; sendNotification: (n: never) => Promise<void> };
 
@@ -177,6 +177,7 @@ export function createMcpServer(opts: McpOptions = {}): { server: McpServer; sto
       return {
         ...summaryOf(r, entry.name, top),
         robots: { mode: r.robots.mode, status: r.robots.status },
+        ...(r.site.tlsKeyExchange ? { tlsKeyExchange: { group: r.site.tlsKeyExchange.group, postQuantum: r.site.tlsKeyExchange.pq, status: r.site.tlsKeyExchange.status } } : {}),
         ...(ai ? { ai: { score: ai.score, llmsTxt: ai.llmsTxt.present, llmsFullTxt: ai.llmsFullTxt.present, blockedAiBots: ai.bots.filter((b) => !b.allowed).map((b) => b.bot) } } : {}),
         slowestPages: r.summary.slowestPages,
         ...(r.summary.thirdPartyScripts ? { thirdPartyScripts: { ...r.summary.thirdPartyScripts, hosts: r.summary.thirdPartyScripts.hosts.slice(0, top) } } : {}),
@@ -208,7 +209,7 @@ export function createMcpServer(opts: McpOptions = {}): { server: McpServer; sto
     'Lists issues (most severe first) with optional filters. Also returns counts per check for the filtered set. Use check_id values from get_crawl_summary.',
     {
       crawl_id: crawlRef,
-      severity: z.enum(['error', 'warning', 'notice']).optional().describe('Only this severity.'),
+      severity: z.enum(['error', 'warning', 'notice', 'info']).optional().describe('Only this severity.'),
       check_id: z.string().max(100).optional().describe('Only this check, e.g. "title-missing", "broken-internal-link".'),
       category: z.string().max(50).optional().describe('Only this category, e.g. "ai-readiness", "indexability", "links".'),
       url_contains: z.string().max(300).optional().describe('Only issues whose URL contains this text.'),

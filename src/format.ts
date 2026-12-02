@@ -1,7 +1,7 @@
 import type { CrawlResult, Severity } from './types.js';
 import { c } from './util/term.js';
 
-const sevColor = (s: Severity) => (s === 'error' ? c.red : s === 'warning' ? c.yellow : c.cyan);
+const sevColor = (s: Severity) => (s === 'error' ? c.red : s === 'warning' ? c.yellow : s === 'info' ? c.gray : c.cyan);
 const bar = (n: number, max: number, w = 24) => '█'.repeat(max ? Math.max(n > 0 ? 1 : 0, Math.round((n / max) * w)) : 0);
 
 export function formatSummary(r: CrawlResult, outDir?: string | null): string {
@@ -15,8 +15,10 @@ export function formatSummary(r: CrawlResult, outDir?: string | null): string {
   lines.push(`  Health score   ${hc(c.bold(String(hs)))}/100` + (s.aiReadinessScore !== null ? `     AI readiness   ${c.bold(String(s.aiReadinessScore))}/100` : ''));
   lines.push(`  Pages          ${s.pagesCrawled} crawled · ${s.htmlPages} HTML · ${s.indexablePages} indexable · ${s.sitemapUrls} in sitemap`);
   lines.push(`  Links          ${s.internalLinks} internal · ${s.externalLinks} external   Avg response ${s.avgResponseTimeMs ?? '–'} ms   Max depth ${s.maxDepth}`);
+  const kex = r.site?.tlsKeyExchange;
+  if (kex) lines.push(`  TLS key exch.  ${kex.status === 'ok' && kex.group ? (kex.pq ? c.green(kex.group + ' (post-quantum hybrid)') : kex.group + c.gray(' (classical, not post-quantum)')) : c.gray('unknown: ' + (kex.status === 'unsupported-runtime' ? 'runtime lacks ML-KEM support' : kex.error ?? kex.status))}`);
   lines.push('');
-  lines.push(c.bold('  Issues') + `   ${c.red(s.bySeverity.error + ' errors')}  ${c.yellow(s.bySeverity.warning + ' warnings')}  ${c.cyan(s.bySeverity.notice + ' notices')}`);
+  lines.push(c.bold('  Issues') + `   ${c.red(s.bySeverity.error + ' errors')}  ${c.yellow(s.bySeverity.warning + ' warnings')}  ${c.cyan(s.bySeverity.notice + ' notices')}` + (s.bySeverity.info ? `  ${c.gray(s.bySeverity.info + ' info')}` : ''));
   const top = s.byCheck.slice(0, 12);
   const titles = new Map(r.checks.map((x) => [x.id, x.title]));
   const max = Math.max(1, ...top.map((t) => t.count));

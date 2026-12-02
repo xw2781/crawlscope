@@ -10,6 +10,7 @@ import { computeAiReadiness } from './ai-readiness.js';
 import { ALL_CHECKS, checkMeta, runChecks } from './checks/index.js';
 import { hostOf, isSameSite, normalizeUrl, originOf, pathAndQuery } from './util/url.js';
 import { summarize } from './summary.js';
+import { runTlsKeyExchangeProbe, type TlsProbeFn } from './tls-probe.js';
 import { decodeBody } from './util/charset.js';
 import { parseLinkHeader, xRobotsDirectives } from './util/headers.js';
 import {
@@ -43,6 +44,8 @@ export interface CrawlHooks {
   onLog?(msg: string): void;
   /** abort signal to stop gracefully (result.status = 'partial') */
   signal?: AbortSignal;
+  /** replaces the TLS key-exchange probe (tests / offline use); never called for http starts or when options.tlsProbe is false */
+  tlsProbe?: TlsProbeFn;
 }
 
 interface QueueItem {
@@ -632,6 +635,11 @@ export class Crawler {
     let fr = await this.fetcher.request(favUrl, { ...common, method: 'HEAD' });
     if (fr.error || fr.status === 405 || fr.status === 501) fr = await this.fetcher.request(favUrl, common);
     probes.favicon = { url: favUrl, status: fr.error ? null : fr.status, declaredInHtml: !!declared };
+    // TLS key exchange (post-quantum readiness): exactly one handshake to the https start host
+    if (!this.hooks.signal?.aborted) {
+      const tlsKex = await runTlsKeyExchangeProbe(this.effectiveSeed, { enabled: this.opts.tlsProbe !== false }, this.hooks.tlsProbe);
+      if (tlsKex) probes.tlsKeyExchange = tlsKex;
+    }
     return probes;
   }
 

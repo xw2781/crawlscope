@@ -42,7 +42,7 @@ export interface ReportData {
 
 export const F = { INDEXABLE: 1, HTML: 2, NOINDEX: 4, NOFOLLOW: 8, BLOCKED: 16, SITEMAP: 32, REDIRECT: 64, ERROR: 128, CACHED: 256 };
 const MAX_LINKS = 400_000;
-const sevRank: Record<Severity, number> = { error: 3, warning: 2, notice: 1 };
+const sevRank: Record<Severity, number> = { error: 3, warning: 2, notice: 1, info: 0 };
 
 class Table {
   list: string[] = [];
@@ -153,7 +153,8 @@ export function buildReportData(r: CrawlResult): ReportData {
     const ui = addUrl(i.url);
     iss.u.push(ui);
     iss.m.push(trunc(i.message, 300));
-    if (ui < n) {
+    // info findings (e.g. tls-pq-key-exchange) are reports, not page problems: keep them out of per-page issue counts
+    if (ui < n && i.severity !== 'info') {
       cols.issues[ui]++;
       cols.sev[ui] = Math.max(cols.sev[ui], sevRank[i.severity]);
     }

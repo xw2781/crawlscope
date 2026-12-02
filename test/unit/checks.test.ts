@@ -18,7 +18,7 @@ describe('registry', () => {
       expect(c.id).toMatch(/^[a-z0-9-]+$/);
       expect(ids.has(c.id)).toBe(false);
       ids.add(c.id);
-      expect(['error', 'warning', 'notice']).toContain(c.severity);
+      expect(['error', 'warning', 'notice', 'info']).toContain(c.severity);
       expect(c.title.length).toBeGreaterThan(3);
       expect(c.description.length).toBeGreaterThan(15);
       expect(c.howToFix.length).toBeGreaterThan(15);

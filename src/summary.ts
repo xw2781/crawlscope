@@ -1,7 +1,7 @@
 import { buildThirdPartyInventory } from './third-party.js';
 import type { CrawlResult, CrawlSummary, Severity } from './types.js';
 
-const WEIGHT: Record<Severity, number> = { error: 10, warning: 4, notice: 0.75 };
+const WEIGHT: Record<Severity, number> = { error: 10, warning: 4, notice: 0.75, info: 0 };
 
 export function healthScore(result: Pick<CrawlResult, 'issues' | 'pages'>): number {
   const total = Math.max(1, result.pages.filter((p) => p.status > 0).length);
@@ -20,7 +20,7 @@ export function healthScore(result: Pick<CrawlResult, 'issues' | 'pages'>): numb
 }
 
 export function summarize(result: CrawlResult): CrawlSummary {
-  const bySeverity: Record<Severity, number> = { error: 0, warning: 0, notice: 0 };
+  const bySeverity: Record<Severity, number> = { error: 0, warning: 0, notice: 0, info: 0 };
   const byCheckMap = new Map<string, { checkId: string; severity: Severity; count: number }>();
   for (const i of result.issues) {
     bySeverity[i.severity]++;
@@ -28,7 +28,7 @@ export function summarize(result: CrawlResult): CrawlSummary {
     e.count++;
     byCheckMap.set(i.checkId, e);
   }
-  const order = { error: 0, warning: 1, notice: 2 };
+  const order = { error: 0, warning: 1, notice: 2, info: 3 };
   const byCheck = [...byCheckMap.values()].sort((a, b) => order[a.severity] - order[b.severity] || b.count - a.count);
   const statusCodes: Record<string, number> = {};
   for (const p of result.pages) {

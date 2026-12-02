@@ -57,7 +57,7 @@ Once published, `npx crawlscope ...` and `npm i -g crawlscope` will work as show
 ## Features
 
 * Crawler: same-site BFS with include/exclude regexes, depth and page limits, subdomains, sitemap discovery (robots, `sitemap.xml`, sitemap index, gzip), resume and incremental re-crawl using ETag / Last-Modified, graceful Ctrl+C with partial results.
-* **107 checks** with ids, severities and how-to-fix text: responses and redirect chains/loops, broken internal and external links, titles, descriptions, headings, images, canonicals (HTML and HTTP `Link` header), hreflang, duplicate and near-duplicate content, thin content, URL hygiene, noindex / `X-Robots-Tag`, meta refresh, trailing-slash and `index.html` duplicates, sitemap problems, orphans, depth, HTTPS/HSTS, mixed content, server version disclosure in response headers, WebRTC card-skimmer heuristics in inline scripts, Googlebot render-resource budget, third-party scripts (SRI, CSP, `http://` scripts), soft-404 probe, Open Graph/Twitter, and structured data validation (JSON-LD, microdata, RDFa).
+* **108 checks** with ids, severities and how-to-fix text: responses and redirect chains/loops, broken internal and external links, titles, descriptions, headings, images, canonicals (HTML and HTTP `Link` header), hreflang, duplicate and near-duplicate content, thin content, URL hygiene, noindex / `X-Robots-Tag`, meta refresh, trailing-slash and `index.html` duplicates, sitemap problems, orphans, depth, HTTPS/HSTS, mixed content, server version disclosure in response headers, WebRTC card-skimmer heuristics in inline scripts, post-quantum TLS key exchange (X25519MLKEM768, info only), Googlebot render-resource budget, third-party scripts (SRI, CSP, `http://` scripts), soft-404 probe, Open Graph/Twitter, and structured data validation (JSON-LD, microdata, RDFa).
 * Robust parsing: non-UTF-8 charsets (header, BOM, `<meta charset>`), `<base href>`, binary or oversized bodies, very long URLs, iframe and `srcset` URLs recorded but never crawled.
 * Outputs: `crawl.json` (versioned schema), three CSV files, `report.html`.
 * Local web UI (`crawlscope ui`, 127.0.0.1 only) with live progress, history and side-by-side comparison.
@@ -136,6 +136,7 @@ crawlscope crawl <url> [options]
   --no-robots --i-own-this-site   ignore robots.txt (only on sites you are authorised to crawl)
   --slow-ms <ms> --very-slow-ms <ms>   response-time thresholds
   --ai-bots-check                 also verify links listed in llms.txt
+  --no-tls-probe                  skip the one TLS handshake that reports post-quantum key exchange
   --resume                        continue an interrupted crawl / re-crawl incrementally
   --format html,json,csv          outputs to write
   --json                          machine-readable summary on stdout (logs on stderr)
@@ -191,6 +192,16 @@ A script is flagged only when it uses `RTCPeerConnection` / `createDataChannel` 
 * hardcodes `stun:` / `turn:` servers on hosts that are neither well-known providers (Google, Mozilla, Twilio, Cloudflare, Metered, Xirsys, Vonage/TokBox, Agora, Daily, LiveKit, Jitsi, Whereby, Zoom, Webex, Microsoft, …) nor part of your site. IP literals always count as unknown.
 
 WebRTC without those signals (video chat and support widgets, Google STUN only) is never flagged; it is recorded in `crawl.json` (`pages[].webrtc`) for reference. This is a heuristic, not a malware scanner: obfuscated code can evade it, and a finding is a prompt to review the script, not proof of compromise.
+
+## Post-quantum TLS key exchange
+
+`tls-pq-key-exchange` (**info**, category `security`) reports whether the site's HTTPS origin negotiates the post-quantum hybrid key exchange `X25519MLKEM768`, which protects recorded traffic against future "harvest now, decrypt later" quantum attacks while staying at least as strong as classical X25519. Prompted by the December 2026 discussion of new lattice cryptanalysis, where Cloudflare reiterated that hybrid PQ TLS remains safe, and site owners asking whether they are PQ-ready.
+
+* Exactly **one extra TLS handshake per crawl**, to the start URL's host only (after any start-URL redirect), and only when it is `https://`. crawlscope offers `X25519MLKEM768:X25519:P-256:P-384` and records the group the server picks; no HTTP request is sent. Timeout 5 s.
+* The message states the negotiated group, e.g. `Post-quantum ready: example.com negotiated hybrid key exchange X25519MLKEM768 over TLSv1.3` or `Not post-quantum: … negotiated classical key exchange X25519`. The CLI summary shows it as `TLS key exch.`, and `crawl.json` stores it in `site.tlsKeyExchange`.
+* Offering ML-KEM needs Node.js with OpenSSL 3.5+ (Node 24). On older runtimes the result is `unknown: runtime lacks ML-KEM support`; handshake errors and timeouts are also reported as unknown. The crawl never fails because of this probe.
+* Severity `info` never lowers the health score and never trips `--fail-on`. The result reflects whichever server or CDN edge answered.
+* Disable with `--no-tls-probe`, or set `CRAWLSCOPE_NO_TLS_PROBE=1` (applies to the MCP server and web UI too). `http://` starts are skipped.
 
 ## Googlebot render-resource budget
 

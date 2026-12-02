@@ -6,7 +6,8 @@
 
 export const SCHEMA_VERSION = 1;
 
-export type Severity = 'error' | 'warning' | 'notice';
+/** `info` is purely informational: never counts against the health score and never trips --fail-on */
+export type Severity = 'error' | 'warning' | 'notice' | 'info';
 
 export type CheckCategory =
   | 'response'
@@ -44,6 +45,8 @@ export interface CrawlOptions {
   maxRetryWaitMs: number;
   sitemapUrls: string[];
   aiBotsCheck: boolean;
+  /** one extra TLS handshake to the https start host to report the key-exchange group (tls-pq-key-exchange); default true */
+  tlsProbe?: boolean;
   resume: boolean;
   outDir: string | null;
   /** thresholds used by checks */
@@ -461,8 +464,26 @@ export interface SiteProbes {
   favicon: { url: string; status: number | null; declaredInHtml: boolean } | null;
   hsts: string | null;
   isHttps: boolean;
+  /** TLS key-exchange probe of the https start host (absent for http starts, --no-tls-probe and older crawls) */
+  tlsKeyExchange?: TlsKeyExchangeProbe | null;
   /** path patterns that hit --max-urls-per-pattern */
   trapPatterns?: { pattern: string; skipped: number; example: string }[];
+}
+
+export interface TlsKeyExchangeProbe {
+  host: string;
+  port: number;
+  /** groups offered by the probe, in preference order */
+  offered: string;
+  /** ok = handshake completed; unsupported-runtime = this Node/OpenSSL cannot offer ML-KEM; error / timeout = handshake failed */
+  status: 'ok' | 'unsupported-runtime' | 'error' | 'timeout';
+  /** negotiated key-exchange group, e.g. "X25519MLKEM768" or "X25519" (null when unknown) */
+  group: string | null;
+  /** the negotiated group is a post-quantum hybrid (null when unknown) */
+  pq: boolean | null;
+  /** negotiated TLS version, e.g. "TLSv1.3" */
+  protocol: string | null;
+  error: string | null;
 }
 
 export interface CrawlSummary {

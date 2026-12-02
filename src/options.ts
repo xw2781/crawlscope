@@ -35,6 +35,8 @@ export function resolveOptions(partial: Partial<CrawlOptions> & { url: string })
     maxRetryWaitMs: 30000,
     sitemapUrls: [],
     aiBotsCheck: false,
+    // CRAWLSCOPE_NO_TLS_PROBE=1 disables the TLS key-exchange probe everywhere (MCP, UI, offline runs)
+    tlsProbe: !/^(1|true|yes)$/i.test(process.env.CRAWLSCOPE_NO_TLS_PROBE ?? ''),
     resume: false,
     outDir: null,
     ...partial,

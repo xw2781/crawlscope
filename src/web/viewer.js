@@ -2,8 +2,8 @@
 (function (g) {
   'use strict';
   var CS = g.CS, h = CS.h, n = CS.n;
-  var SEV = ['error', 'warning', 'notice'];
-  var SEVC = { error: 'var(--err)', warning: 'var(--warn-fill)', notice: 'var(--note)' };
+  var SEV = ['error', 'warning', 'notice', 'info'];
+  var SEVC = { error: 'var(--err)', warning: 'var(--warn-fill)', notice: 'var(--note)', info: 'var(--muted)' };
   var F = { INDEXABLE: 1, HTML: 2, NOINDEX: 4, NOFOLLOW: 8, BLOCKED: 16, SITEMAP: 32, REDIRECT: 64, ERROR: 128 };
 
   function mount(root, D, opts) {
@@ -109,11 +109,11 @@
         kpi('Pages crawled', n(S.pagesCrawled)), kpi('Indexable', n(S.indexablePages), S.htmlPages ? Math.round((S.indexablePages / Math.max(1, S.htmlPages)) * 100) + '% of HTML' : ''),
         kpi('Issues', n(S.issuesTotal), S.byCheck.length + ' checks'), kpi('Avg response', CS.ms(S.avgResponseTimeMs)), kpi('Max depth', n(S.maxDepth)),
         kpi('Internal links', n(S.internalLinks), n(S.externalLinks) + ' external'))));
-      var total = S.bySeverity.error + S.bySeverity.warning + S.bySeverity.notice;
+      var total = S.bySeverity.error + S.bySeverity.warning + S.bySeverity.notice + (S.bySeverity.info || 0);
       hero.appendChild(card('Issues by severity', h('div', null,
-        CS.stack(SEV.map(function (x) { return { value: S.bySeverity[x], color: SEVC[x], label: CS.cap(x) + 's' }; })),
+        CS.stack(SEV.map(function (x) { return { value: S.bySeverity[x] || 0, color: SEVC[x], label: CS.cap(x) + 's' }; })),
         h('div', { class: 'legend' }, SEV.map(function (x) {
-          return h('a', { href: '#', onclick: function (e) { e.preventDefault(); show('issues', { sev: x }); } }, h('i', { class: 'sw', style: 'background:' + SEVC[x] }), CS.cap(x) + 's', h('b', { class: 'num' }, n(S.bySeverity[x])));
+          return h('a', { href: '#', onclick: function (e) { e.preventDefault(); show('issues', { sev: x }); } }, h('i', { class: 'sw', style: 'background:' + SEVC[x] }), CS.cap(x) + 's', h('b', { class: 'num' }, n(S.bySeverity[x] || 0)));
         })),
         total === 0 ? h('p', { class: 'note' }, 'No issues found. Nice.') : null)));
       el.appendChild(hero);
@@ -172,14 +172,14 @@
       bar.appendChild(chipBox); bar.appendChild(h('div', { style: 'flex:1' })); bar.appendChild(q); bar.appendChild(catSel);
       var list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
       el.appendChild(bar); el.appendChild(list);
-      var rank = { error: 0, warning: 1, notice: 2 };
+      var rank = { error: 0, warning: 1, notice: 2, info: 3 };
       checkOf.forEach(function (c, ci) { if (byCheck[ci].length) groups.push({ c: c, ci: ci, count: byCheck[ci].length }); });
       groups.sort(function (a, b) { return rank[a.c.sev] - rank[b.c.sev] || b.count - a.count; });
       var openSet = {};
 
       function paintChips() {
         CS.clear(chipBox);
-        var cnt = { all: D.issues.c.length, error: 0, warning: 0, notice: 0 };
+        var cnt = { all: D.issues.c.length, error: 0, warning: 0, notice: 0, info: 0 };
         groups.forEach(function (gp) { cnt[gp.c.sev] += gp.count; });
         ['all'].concat(SEV).forEach(function (x) {
           chipBox.appendChild(h('button', { class: 'chip' + (st.sev === x ? ' on' : ''), onclick: function () { st.sev = x; paint(); } }, x === 'all' ? 'All' : CS.cap(x) + 's', h('span', { class: 'n' }, n(cnt[x]))));
